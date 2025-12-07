@@ -1,0 +1,41 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+
+# Логи
+logs/
+*.log
+
+# Данные
+data/results/
+data/numbers.txt
+storage/
+*.json
+
+# IDE
+.vscode/settings.json
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Временные файлы
+*.tmp
+*.swp
+*~
+
+# Но оставляем конфигурацию IDE для команды
+!.cursor/
+!.vscode/launch.json
+!.vscode/tasks.json
+
