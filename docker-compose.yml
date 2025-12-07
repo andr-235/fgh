@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  browser-automation:
+    build: .
+    volumes:
+      - ./data:/app/data
+      - ./storage:/app/storage
+      - ./logs:/app/logs
+    ports:
+      - "5900:5900"  # VNC порт
+    environment:
+      - PLAYWRIGHT_BROWSERS_PATH=/ms-playwright
+      - HEADLESS=false
+      - DISPLAY=:99
+    restart: unless-stopped
+
