@@ -70,7 +70,13 @@ class WhatsAppChecker:
         if not self.page:
             return False
         auth = AuthenticationManager(self.page, self.finder, self.waiter, self.config, self.logger)
-        return auth.ensure_authenticated()
+        result = auth.ensure_authenticated()
+        if result:
+            try:
+                self.manager.save_session()
+            except Exception as e:
+                self.logger.warning(f"Не удалось сохранить сессию: {e}")
+        return result
 
     def check_number(self, phone: str) -> dict[str, Any] | None:
         if not self.page:

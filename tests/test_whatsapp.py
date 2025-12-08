@@ -192,9 +192,14 @@ class TestEnsureAuthenticated:
             return loc
 
         mock_page.locator.side_effect = locator_side_effect
+        mock_page.wait_for_load_state.return_value = None
+        mock_page.wait_for_timeout.return_value = None
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         checker = WhatsAppChecker(temp_storage_dir)
         checker.__enter__()
+        checker.manager.save_session = Mock()
 
         result = checker.ensure_authenticated()
 
@@ -204,7 +209,7 @@ class TestEnsureAuthenticated:
             timeout=60000,
             wait_until="domcontentloaded"
         )
-        mock_context.storage_state.assert_called()
+        checker.manager.save_session.assert_called_once()
 
     @patch('whatsapp.browser_manager.sync_playwright')
     def test_ensure_authenticated_qr_visible(
@@ -265,6 +270,52 @@ class TestEnsureAuthenticated:
         result = checker.ensure_authenticated()
 
         assert result is False
+
+    @patch('whatsapp.browser_manager.sync_playwright')
+    def test_ensure_authenticated_save_session_error(
+        self,
+        mock_sync_playwright,
+        temp_storage_dir: Path,
+        mock_playwright,
+        mock_browser,
+        mock_context,
+        mock_page
+    ):
+        """Тест обработки ошибки при сохранении сессии."""
+        from playwright.sync_api import TimeoutError as PlaywrightTimeout
+        mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
+
+        mock_page.url = "https://web.whatsapp.com"
+
+        qr_locator = MagicMock()
+        qr_locator.is_visible.side_effect = PlaywrightTimeout("no QR")
+        side_locator = MagicMock()
+        side_locator.is_visible.return_value = True
+
+        def locator_side_effect(selector):
+            loc = MagicMock()
+            if "data-ref" in selector or "QR" in selector or "qr" in selector.lower():
+                loc.first = qr_locator
+            elif "side" in selector.lower() or 'id="side"' in selector:
+                loc.first = side_locator
+            else:
+                loc.first = qr_locator
+            return loc
+
+        mock_page.locator.side_effect = locator_side_effect
+        mock_page.wait_for_load_state.return_value = None
+        mock_page.wait_for_timeout.return_value = None
+
+        checker = WhatsAppChecker(temp_storage_dir)
+        checker.__enter__()
+        checker.manager.save_session = Mock(side_effect=Exception("Ошибка сохранения сессии"))
+
+        result = checker.ensure_authenticated()
+
+        assert result is True
+        checker.manager.save_session.assert_called_once()
 
 
 class TestCheckNumber:
@@ -391,6 +442,8 @@ class TestBrowserManager:
         mock_page
     ):
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         from whatsapp.browser_manager import BrowserManager
         from whatsapp.config import WhatsAppConfig
