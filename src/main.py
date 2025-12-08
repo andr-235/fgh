@@ -3,7 +3,7 @@ import os
 from datetime import datetime
 from pathlib import Path
 
-from max_messenger import MaxMessengerChecker
+from max import MaxChecker
 from utils import (
     load_results,
     normalize_phone,
@@ -102,7 +102,7 @@ def main():
         # Инициализация Max (используем тот же playwright instance)
         logger.info("Инициализация Max...")
         try:
-            max_messenger = MaxMessengerChecker(STORAGE_DIR, playwright_instance=whatsapp.playwright)
+            max_messenger = MaxChecker(STORAGE_DIR, playwright_instance=whatsapp.playwright)
             max_messenger.__enter__()
             if not max_messenger.ensure_authenticated():
                 logger.warning("Не удалось авторизоваться в Max, продолжаю только с WhatsApp")
@@ -113,7 +113,7 @@ def main():
             if max_messenger:
                 try:
                     max_messenger.__exit__(None, None, None)
-                except:
+                except Exception:
                     pass
             max_messenger = None
 
@@ -210,7 +210,7 @@ def main():
         if max_messenger:
             try:
                 max_messenger.__exit__(None, None, None)
-            except:
+            except Exception:
                 pass
         if whatsapp:
             try:
