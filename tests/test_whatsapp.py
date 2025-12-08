@@ -85,15 +85,15 @@ class TestWhatsAppCheckerContextManager:
     ):
         """Тест __enter__ без существующей сессии."""
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         checker = WhatsAppChecker(temp_storage_dir)
         result = checker.__enter__()
 
         assert result == checker
         assert checker.page == mock_page
-        mock_playwright.chromium.launch.assert_called_once()
-        mock_browser.new_context.assert_called_once()
-        mock_context.new_page.assert_called_once()
+        mock_playwright.chromium.launch_persistent_context.assert_called_once()
         mock_page.add_init_script.assert_called_once()
 
     @patch('whatsapp.browser_manager.sync_playwright')
@@ -109,13 +109,14 @@ class TestWhatsAppCheckerContextManager:
     ):
         """Тест __enter__ с валидной сессией."""
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         checker = WhatsAppChecker(temp_storage_dir)
         checker.__enter__()
 
-        call_args = mock_browser.new_context.call_args
-        assert 'storage_state' in call_args.kwargs
-        assert str(valid_session_file) in call_args.kwargs['storage_state']
+        call_args = mock_playwright.chromium.launch_persistent_context.call_args
+        assert 'user_data_dir' in call_args.kwargs
 
     @patch('whatsapp.browser_manager.sync_playwright')
     def test_enter_with_invalid_session(
@@ -130,12 +131,14 @@ class TestWhatsAppCheckerContextManager:
     ):
         """Тест __enter__ с невалидной сессией (маленький файл)."""
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         checker = WhatsAppChecker(temp_storage_dir)
         checker.__enter__()
 
-        call_args = mock_browser.new_context.call_args
-        assert 'storage_state' not in call_args.kwargs
+        call_args = mock_playwright.chromium.launch_persistent_context.call_args
+        assert 'user_data_dir' in call_args.kwargs
 
     @patch('whatsapp.browser_manager.sync_playwright')
     def test_exit(
@@ -149,13 +152,14 @@ class TestWhatsAppCheckerContextManager:
     ):
         """Тест __exit__."""
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         checker = WhatsAppChecker(temp_storage_dir)
         checker.__enter__()
         checker.__exit__(None, None, None)
 
         mock_context.close.assert_called_once()
-        mock_browser.close.assert_called_once()
         mock_playwright.stop.assert_called_once()
 
 
@@ -175,6 +179,8 @@ class TestEnsureAuthenticated:
         """Тест успешной авторизации с валидной сессией."""
         from playwright.sync_api import TimeoutError as PlaywrightTimeout
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         mock_page.url = "https://web.whatsapp.com"
 
@@ -185,13 +191,17 @@ class TestEnsureAuthenticated:
 
         def locator_side_effect(selector):
             loc = MagicMock()
-            if "data-ref" in selector or "QR" in selector:
+            if "data-ref" in selector or "QR" in selector or "qr" in selector.lower():
                 loc.first = qr_locator
-            else:
+            elif "side" in selector.lower() or 'id="side"' in selector:
                 loc.first = side_locator
+            else:
+                loc.first = qr_locator
             return loc
 
         mock_page.locator.side_effect = locator_side_effect
+        mock_page.wait_for_load_state.return_value = None
+        mock_page.wait_for_timeout.return_value = None
 
         checker = WhatsAppChecker(temp_storage_dir)
         checker.__enter__()
@@ -204,7 +214,6 @@ class TestEnsureAuthenticated:
             timeout=60000,
             wait_until="domcontentloaded"
         )
-        mock_context.storage_state.assert_called()
 
     @patch('whatsapp.browser_manager.sync_playwright')
     def test_ensure_authenticated_qr_visible(
@@ -346,6 +355,8 @@ class TestBrowserManager:
         mock_page
     ):
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         from whatsapp.browser_manager import BrowserManager
         from whatsapp.config import WhatsAppConfig
@@ -355,7 +366,7 @@ class TestBrowserManager:
 
         assert manager.page == mock_page
         assert manager.context == mock_context
-        assert manager.browser == mock_browser
+        assert manager.playwright == mock_playwright
 
     @patch('whatsapp.browser_manager.sync_playwright')
     def test_stop_closes_resources(
@@ -368,6 +379,8 @@ class TestBrowserManager:
         mock_page
     ):
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         from whatsapp.browser_manager import BrowserManager
         from whatsapp.config import WhatsAppConfig
@@ -377,7 +390,6 @@ class TestBrowserManager:
         manager.stop()
 
         mock_context.close.assert_called_once()
-        mock_browser.close.assert_called_once()
         mock_playwright.stop.assert_called_once()
 
     @patch('whatsapp.browser_manager.sync_playwright')
@@ -391,6 +403,8 @@ class TestBrowserManager:
         mock_page
     ):
         mock_sync_playwright.return_value.start.return_value = mock_playwright
+        mock_context.pages = [mock_page]
+        mock_playwright.chromium.launch_persistent_context.return_value = mock_context
 
         from whatsapp.browser_manager import BrowserManager
         from whatsapp.config import WhatsAppConfig

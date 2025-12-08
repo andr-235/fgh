@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Optional, Type
 
 from playwright.sync_api import BrowserContext, Page, Playwright, sync_playwright
 
@@ -19,7 +19,7 @@ class BrowserManager:
         self.start()
         return self
 
-    def __exit__(self, exc_type, exc, tb) -> None:
+    def __exit__(self, exc_type: Optional[Type[BaseException]], exc: Optional[BaseException], tb: Optional[Any]) -> None:
         self.stop()
 
     def start(self) -> None:
@@ -52,6 +52,14 @@ class BrowserManager:
             self.context.close()
         if self.playwright:
             self.playwright.stop()
+
+    def save_session(self) -> None:
+        """Сохраняет состояние сессии в файл."""
+        if not self.context:
+            return
+        session_file = self.storage_dir / "whatsapp_session.json"
+        self.storage_dir.mkdir(parents=True, exist_ok=True)
+        self.context.storage_state(path=str(session_file))
 
     def _disable_automation(self) -> None:
         if not self.page:
