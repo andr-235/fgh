@@ -156,24 +156,37 @@ def main():
                 except Exception as e:
                     logger.warning(f"Ошибка при проверке в Max: {e}")
             
-            if max_result and max_result.get("found"):
-                logger.info(f"Найден в Max: {phone}")
-                avatar_path = None
-                if max_result.get("avatar_data"):
-                    try:
-                        avatar_path = save_avatar(
-                            max_result["avatar_data"], phone, AVATARS_DIR
-                        )
-                    except Exception as e:
-                        logger.warning(f"Ошибка при сохранении аватарки Max: {e}")
-                
-                update_result(
-                    results,
-                    phone,
-                    max_result.get("name"),
-                    avatar_path,
-                    "max",
-                )
+            if max_result:
+                if max_result.get("found"):
+                    logger.info(f"Найден в Max: {phone}")
+                    avatar_path = None
+                    if max_result.get("avatar_data"):
+                        try:
+                            avatar_path = save_avatar(
+                                max_result["avatar_data"], phone, AVATARS_DIR
+                            )
+                        except Exception as e:
+                            logger.warning(f"Ошибка при сохранении аватарки Max: {e}")
+                    
+                    update_result(
+                        results,
+                        phone,
+                        max_result.get("name"),
+                        avatar_path,
+                        "max",
+                        max_result.get("user_id"),
+                    )
+                elif max_result.get("user_id"):
+                    # Сохраняем ID даже если контакт не найден, но ID извлечен
+                    logger.info(f"Max: ID найден для {phone}, но контакт не найден: {max_result.get('user_id')}")
+                    update_result(
+                        results,
+                        phone,
+                        None,
+                        None,
+                        "max",
+                        max_result.get("user_id"),
+                    )
 
             if phone not in results:
                 results[phone] = {

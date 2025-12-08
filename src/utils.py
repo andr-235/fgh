@@ -62,6 +62,7 @@ def update_result(
     name: str | None,
     avatar_path: Path | None,
     messenger: str,
+    user_id: str | None = None,
 ) -> None:
     """Обновляет результат для номера."""
     if phone not in results:
@@ -80,4 +81,9 @@ def update_result(
     
     if messenger not in results[phone]["found_in"]:
         results[phone]["found_in"].append(messenger)
+    
+    if user_id:
+        # Сохраняем user_id с префиксом мессенджера для различения
+        key = f"{messenger}_user_id"
+        results[phone][key] = user_id
 
