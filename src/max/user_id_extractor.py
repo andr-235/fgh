@@ -292,4 +292,3 @@ class UserIdExtractor:
                 ):
                     return val_str
         return None
-

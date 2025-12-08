@@ -206,4 +206,3 @@ class MaxChecker:
 
         self.logger.warning(f"Max: контакт {phone} не найден")
         return {"found": False}
-
