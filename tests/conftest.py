@@ -33,6 +33,7 @@ def mock_context(mock_browser):
     """Мок для BrowserContext."""
     context = MagicMock()
     mock_browser.new_context.return_value = context
+    context.new_cdp_session = MagicMock()
     return context
 
 
@@ -42,6 +43,7 @@ def mock_page(mock_context):
     page = MagicMock()
     mock_context.new_page.return_value = page
     page.url = "https://web.whatsapp.com"
+    page.context = mock_context
     return page
 
 
@@ -138,6 +140,66 @@ def empty_session_file(temp_storage_dir: Path) -> Path:
         json.dump(session_data, f)
     
     return session_file
+
+
+@pytest.fixture
+def max_valid_session_file(temp_storage_dir: Path) -> Path:
+    """Создает валидный файл сессии для Max."""
+    session_file = temp_storage_dir / "max_session.json"
+    temp_storage_dir.mkdir(parents=True, exist_ok=True)
+
+    session_data = {
+        "cookies": [
+            {
+                "name": "max_cookie",
+                "value": "max_value",
+                "domain": ".max.ru",
+                "path": "/",
+                "expires": "1735689600",
+                "httpOnly": True,
+            }
+        ],
+        "origins": []
+    }
+
+    with open(session_file, 'w', encoding='utf-8') as f:
+        json.dump(session_data, f)
+
+    return session_file
+
+
+@pytest.fixture
+def max_invalid_session_file(temp_storage_dir: Path) -> Path:
+    """Создает невалидный файл сессии Max (маленький размер)."""
+    session_file = temp_storage_dir / "max_session.json"
+    temp_storage_dir.mkdir(parents=True, exist_ok=True)
+
+    with open(session_file, 'w', encoding='utf-8') as f:
+        f.write("{}")
+
+    return session_file
+
+
+@pytest.fixture
+def max_empty_session_file(temp_storage_dir: Path) -> Path:
+    """Создает файл сессии Max без cookies."""
+    session_file = temp_storage_dir / "max_session.json"
+    temp_storage_dir.mkdir(parents=True, exist_ok=True)
+
+    session_data = {"cookies": [], "origins": []}
+
+    with open(session_file, 'w', encoding='utf-8') as f:
+        json.dump(session_data, f)
+
+    return session_file
+
+
+@pytest.fixture
+def mock_cdp_session():
+    """Мок для CDP сессии."""
+    cdp = MagicMock()
+    cdp.send.return_value = None
+    return cdp
 
 
 
